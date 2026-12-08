@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scan to PDF</title>
+<meta name="claude:search" content="A document scanner and JPG to PDF converter. Take a photo or pick images, clean up, crop and rotate pages, then save them as one PDF.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#142033;--mute:#5b687a;--line:#cdd6e0;--acc:#0b6e5f;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101721;--card:#1a2330;--ink:#e8eef5;--mute:#9aa8ba;--line:#324053;--acc:#4cc7ae;--on:#08211c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101721;--card:#1a2330;--ink:#e8eef5;--mute:#9aa8ba;--line:#324053;--acc:#4cc7ae;--on:#08211c}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px}
+h1{margin:0 0 4px;font-size:2rem}
+p{color:var(--mute);margin:0 0 16px}
+button,.btn,select{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pri,.tab[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+#drop{border:2px dashed var(--acc);border-radius:12px;background:var(--card);padding:28px 16px;text-align:center;margin-bottom:14px}
+#drop .row{justify-content:center;margin:0}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.btn:focus-within{outline:2px solid var(--acc)}
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.page{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.page canvas{display:block;max-width:100%;max-height:260px;margin:0 auto 8px}
+.page .row{gap:4px;margin:0;justify-content:center}
+.page button{padding:4px 10px}
+.page label{display:block;font-size:.85rem;color:var(--mute)}
+.page input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Scan to PDF</h1>
+<p>Your images are processed on your own device.</p>
+<div class="row">
+<button class="tab" id="tScan" aria-pressed="true">Scan document</button>
+<button class="tab" id="tJpg" aria-pressed="false">JPG / JPEG to PDF</button>
+</div>
+<div id="drop">
+<p id="hint"></p>
+<div class="row">
+<label class="btn pri" id="camBtn">Open camera<input type="file" id="cam" accept="image/*" capture="environment"></label>
+<label class="btn">Choose images<input type="file" id="pick" multiple></label>
+</div>
+</div>
+<p id="msg" role="status"></p>
+<div id="pages"></div>
+<div class="row">
+<select id="size" aria-label="Page size"><option value="a4">A4 page</option><option value="letter">Letter page</option><option value="fit">Same size as image</option></select>
+<button class="pri" id="save" disabled>Save as PDF</button>
+<button id="clear">Clear all</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store={scan:[],jpg:[]};
+let mode='scan';
+const dl=window.claude&&window.claude.use?window.claude.use('downloads'):null;
+
+function setMode(m){
+  mode=m;
+  $('tScan').setAttribute('aria-pressed',m==='scan');
+  $('tJpg').setAttribute('aria-pressed',m==='jpg');
+  $('camBtn').hidden=m!=='scan';
+  $('pick').accept=m==='jpg'?'.jpg,.jpeg,image/jpeg':'image/*';
+  $('hint').textContent=m==='scan'?'Take a photo of your document, or drop an image here.':'Drop JPG or JPEG files here.';
+  $('msg').textContent='';
+  render();
+}
+
+function draw(p){
+  const c=p.canvas,img=p.img;
+  const k=Math.min(1,2000/Math.max(img.width,img.height));
+  const m=p.crop/100;
+  const sw=img.width*(1-2*m),sh=img.height*(1-2*m);
+  const w=Math.round(sw*k),h=Math.round(sh*k),turn=p.rot%180!==0;
+  c.width=turn?h:w;c.height=turn?w:h;
+  const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.translate(c.width/2,c.height/2);x.rotate(p.rot*Math.PI/180);
+  x.drawImage(img,img.width*m,img.height*m,sw,sh,-w/2,-h/2,w,h);
+  if(p.filter==='color')return;
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){
+    let g=.299*a[i]+.587*a[i+1]+.114*a[i+2];
+    if(p.filter==='scan')g=(g-70)*1.8;
+    a[i]=a[i+1]=a[i+2]=g;
+  }
+  x.putImageData(d,0,0);
+}
+
+function render(){
+  const list=store[mode];
+  $('pages').textContent='';
+  list.forEach((p,i)=>{
+    const el=document.createElement('div');el.className='page';
+    el.appendChild(p.canvas);
+    const row=document.createElement('div');row.className='row';
+    const add=(t,name,fn,off)=>{const b=document.createElement('button');b.textContent=t;b.title=name;b.setAttribute('aria-label',name);b.disabled=off;b.onclick=fn;row.appendChild(b)};
+    const swap=j=>{[list[i],list[j]]=[list[j],list[i]];render()};
+    add('←','Move earlier',()=>swap(i-1),i===0);
+    add('↻','Rotate',()=>{p.rot=(p.rot+90)%360;draw(p)},false);
+    add('✕','Remove page',()=>{list.splice(i,1);render()},false);
+    add('→','Move later',()=>swap(i+1),i===list.length-1);
+    el.appendChild(row);
+    if(mode==='scan'){
+      const s=document.createElement('select');s.setAttribute('aria-label','Filter');s.style.width='100%';
+      [['scan','Black and white scan'],['gray','Grayscale'],['color','Original colour']].forEach(([v,t])=>s.add(new Option(t,v)));
+      s.value=p.filter;s.onchange=()=>{p.filter=s.value;draw(p)};
+      const l=document.createElement('label');l.textContent='Crop edges';
+      const r=document.createElement('input');r.type='range';r.min=0;r.max=25;r.value=p.crop;
+      r.onchange=()=>{p.crop=+r.value;draw(p)};
+      l.appendChild(r);el.append(s,l);
+    }
+    $('pages').appendChild(el);
+  });
+  $('save').disabled=!list.length;
+}
+
+function addFiles(files){
+  const target=mode;
+  $('msg').textContent='';
+  [...files].reduce((chain,f)=>chain.then(()=>new Promise(done=>{
+    const ok=target==='jpg'?(f.type==='image/jpeg'||/\.jpe?g$/i.test(f.name)):f.type.startsWith('image/');
+    const fail=()=>{$('msg').textContent=target==='jpg'?'Only JPG and JPEG files work here.':'That file is not a readable image. Choose a photo (JPG or PNG).';done()};
+    if(!ok)return fail();
+    const url=URL.createObjectURL(f),img=new Image();
+    img.onload=()=>{
+      const p={img,canvas:document.createElement('canvas'),rot:0,crop:0,filter:target==='scan'?'scan':'color'};
+      draw(p);store[target].push(p);URL.revokeObjectURL(url);render();done();
+    };
+    img.onerror=fail;img.src=url;
+  })),Promise.resolve());
+}
+
+['cam','pick'].forEach(id=>$(id).onchange=e=>{addFiles(e.target.files);e.target.value=''});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+
+$('save').onclick=async()=>{
+  try{
+    let pdf;
+    const size=$('size').value;
+    store[mode].forEach(p=>{
+      const w=p.canvas.width,h=p.canvas.height,o=w>h?'l':'p';
+      const format=size==='fit'?[w,h]:size;
+      if(!pdf)pdf=new window.jspdf.jsPDF({orientation:o,unit:'pt',format});
+      else pdf.addPage(format,o);
+      const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
+      const k=Math.min(W/w,H/h);
+      pdf.addImage(p.canvas.toDataURL('image/jpeg',.88),'JPEG',(W-w*k)/2,(H-h*k)/2,w*k,h*k);
+    });
+    const name=mode==='scan'?'scanned-document.pdf':'images.pdf';
+    if(dl){
+      const d=await dl;
+      if(!d){$('msg').textContent='Saving is not available in this view.';return}
+      await d.save({filename:name,data:pdf.output('blob')});
+    }else pdf.save(name);
+    $('msg').textContent='PDF saved.';
+  }catch(e){$('msg').textContent='The PDF was not saved. Try again, or use fewer images.'}
+};
+$('clear').onclick=()=>{store[mode]=[];$('msg').textContent='';render()};
+setMode('scan');
+</script>
+</body>
+</html>

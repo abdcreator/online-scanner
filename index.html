@@ -63,6 +63,9 @@ h1{font-weight:800;background:none;color:var(--ink)}
 .sec h2,.badge,select,.page label{font-weight:700}
 #hint{font-weight:700;color:var(--ink);font-size:1.05rem}
 .hero p{font-size:1.1rem}
+#adj{position:fixed;inset:0;z-index:50;background:rgba(43,26,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#adj[hidden]{display:none}
+#adjc{touch-action:none;max-width:100%;border-radius:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -102,7 +105,7 @@ h1{font-weight:800;background:none;color:var(--ink)}
 </div></section>
 <section class="sec"><h2>Why people like it</h2><div class="grid">
 <div class="tile"><div class="ico">🔒</div><h3>Private</h3><p>Files are processed in your browser and are not uploaded to a server.</p></div>
-<div class="tile"><div class="ico">✨</div><h3>Clean scans</h3><p>Auto crop with straightening, plus Magic colour and Black and white filters that remove shadows.</p></div>
+<div class="tile"><div class="ico">✨</div><h3>Clean scans</h3><p>Auto crop with straightening, Magic colour and Black and white filters that remove shadows, and sharpening for slightly blurry text.</p></div>
 <div class="tile"><div class="ico">📚</div><h3>Many pages</h3><p>Combine several images into one multi-page PDF in the order you choose.</p></div>
 <div class="tile"><div class="ico">📱</div><h3>Phone friendly</h3><p>Open the camera straight from the page on Android and iPhone.</p></div>
 <div class="tile"><div class="ico">📄</div><h3>Page sizes</h3><p>Fit images to A4, Letter, or keep the original image size.</p></div>
@@ -115,10 +118,12 @@ h1{font-weight:800;background:none;color:var(--ink)}
 <details><summary>Can I put several images in one PDF?</summary><p>Yes. Add all the images, arrange them with the arrow buttons and press Save as PDF.</p></details>
 <details><summary>Is there a limit on the number of images?</summary><p>There is no fixed limit, but very large batches can be slow on older phones because everything runs on your device. Split big jobs into smaller PDFs if needed.</p></details>
 <details><summary>The camera button does not open the camera. What now?</summary><p>Allow camera access when your browser asks, or take the photo with your phone camera app first and add it with Choose images.</p></details>
+<details><summary>The crop is wrong. How do I fix it?</summary><p>Press Crop under the page and drag the four corners onto the document corners, then press Apply. Screenshots and PNG files are not auto-cropped.</p></details>
+<details><summary>Can it fix blurry or shaky photos?</summary><p>It sharpens text automatically, which helps with mild blur and small hand shake. Heavy blur cannot be recovered, so retake the photo while holding the phone steady.</p></details>
 </section>
 <footer><p>© Scan to PDF · Your files stay on your device.</p></footer>
+<div id="adj" hidden><p style="color:#fff;font-weight:700;margin:0">Drag the corners to fit your document</p><canvas id="adjc"></canvas><div class="row"><button class="pri" id="adjOk">Apply</button><button id="adjNo">Cancel</button></div></div>
 <script>
-const $=id=>document.getElementById(id);
 const store={scan:[],jpg:[]};
 let mode='scan';
 const dl=window.claude&&window.claude.use?window.claude.use('downloads'):null;
@@ -206,7 +211,11 @@ function detect(img){
   if(!pick)return null;
   const q=[pick.tl,pick.tr,pick.br,pick.bl].map(p=>[p[0]/s,p[1]/s]);
   let ar=0;for(let i=0;i<4;i++){const u=q[i],v=q[(i+1)%4];ar+=u[0]*v[1]-v[0]*u[1]}
-  return Math.abs(ar)/2<.15*img.width*img.height?null:q;
+  const dt=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]),rt=(u,v)=>u/v>.6&&u/v<1.67;
+  const ang=i=>{const p=q[i],u=q[(i+3)%4],v=q[(i+1)%4],a=[u[0]-p[0],u[1]-p[1]],b=[v[0]-p[0],v[1]-p[1]];return Math.acos((a[0]*b[0]+a[1]*b[1])/((Math.hypot(a[0],a[1])*Math.hypot(b[0],b[1]))||1))*57.3};
+  const qa=Math.abs(ar)/2;
+  const good=qa>=.3*img.width*img.height&&pick.n/(s*s)/qa>.7&&rt(dt(q[0],q[1]),dt(q[3],q[2]))&&rt(dt(q[0],q[3]),dt(q[1],q[2]))&&[0,1,2,3].every(i=>{const z=ang(i);return z>60&&z<120});
+  return good?q:null;
 }
 function warp(img,q){
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -230,14 +239,17 @@ function warp(img,q){
   }}
   ox.putImageData(O,0,0);return out;
 }
-function enhance(cv,mode){
+function enhance(cv,mode,sharp){
   const w=cv.width,h=cv.height,x=cv.getContext('2d'),I=x.getImageData(0,0,w,h),a=I.data,g=new Float32Array(w*h);
   for(let i=0;i<w*h;i++)g[i]=.299*a[4*i]+.587*a[4*i+1]+.114*a[4*i+2];
-  const bg=boxblur(g,w,h,Math.max(8,Math.round(Math.max(w,h)/25)));
+  const bg=boxblur(g,w,h,Math.max(8,Math.round(Math.max(w,h)/25))),gb=boxblur(g,w,h,2);
+  let s1=0,s2=0,cnt=0;
+  for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=y*w+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s1+=l;s2+=l*l;cnt++}
+  const lv=s2/cnt-(s1/cnt)**2,amt=!sharp?0:lv<40?2.6:lv<120?1.9:lv<350?1.3:.8;
   for(let i=0;i<w*h;i++){
-    const f=245/Math.max(bg[i],40),n=4*i;
-    if(mode==='magic'){for(let c=0;c<3;c++)a[n+c]=(a[n+c]*f-25)*1.15}
-    else{const v=g[i]*f;a[n]=a[n+1]=a[n+2]=mode==='bw'?(v-165)*4:(v-30)*1.2}
+    const f=245/Math.max(bg[i],40),n=4*i,dl=amt*(g[i]-gb[i]);
+    if(mode==='magic'){for(let c=0;c<3;c++)a[n+c]=((a[n+c]+dl)*f-25)*1.15}
+    else{const v=(g[i]+dl)*f;a[n]=a[n+1]=a[n+2]=mode==='bw'?(v-165)*4:(v-30)*1.2}
   }
   x.putImageData(I,0,0);
 }
@@ -248,7 +260,7 @@ function draw(p){
   cv.width=turn?h:w;cv.height=turn?w:h;
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
   x.translate(cv.width/2,cv.height/2);x.rotate(p.rot*Math.PI/180);x.drawImage(src,-w/2,-h/2,w,h);
-  if(p.filter!=='color')enhance(cv,p.filter);
+  if(p.filter!=='color')enhance(cv,p.filter,p.sharp!==false);
 }
 function scanPage(p){
   return new Promise(res=>{
@@ -256,15 +268,15 @@ function scanPage(p){
     cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0,w,h);
     $('msg').textContent='Scanning…';
     setTimeout(()=>{
-      const q=detect(im),full=[[0,0],[im.width,0],[im.width,im.height],[0,im.height]],Q=q||full;
-      p.wp=q?warp(im,q):null;p.warped=p.wp;
+      const q=p.skip?null:detect(im),full=[[0,0],[im.width,0],[im.width,im.height],[0,im.height]],Q=q||full;
+      p.wp=q?warp(im,q):null;p.warped=p.wp;p.q=Q;
       const t0=performance.now(),D=1500;
       const frame=now=>{
         const t=Math.min(1,(now-t0)/D);
         if(t>=1){
           p.busy=false;draw(p);render();
           p.canvas.animate([{opacity:.2,transform:'scale(.95)'},{opacity:1,transform:'none'}],{duration:400});
-          $('msg').textContent=q?'Document edges found and cropped.':'Could not find the document edges, so the full photo is used.';
+          $('msg').textContent=q?'Document edges found and cropped. Use Crop to fine-tune.':p.skip?'This looks like a screenshot or PNG, so it was not cropped. Use Crop if you want to trim it.':'Could not find the document edges, so the full photo is used. Use Crop to set the corners yourself.';
           return res();
         }
         x.drawImage(im,0,0,w,h);
@@ -282,6 +294,26 @@ function scanPage(p){
     },40);
   });
 }
+function adjust(p){
+  if(p.busy||!p.q)return;
+  const im=p.img,box=$('adj'),cv=$('adjc'),x=cv.getContext('2d');
+  const k=Math.min(1,(innerWidth-40)/im.width,(innerHeight-190)/im.height);
+  cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+  const q=p.q.map(a=>[a[0]*k,a[1]*k]);let sel=-1;
+  const paint=()=>{
+    x.drawImage(im,0,0,cv.width,cv.height);x.beginPath();
+    q.forEach((a,i)=>i?x.lineTo(a[0],a[1]):x.moveTo(a[0],a[1]));x.closePath();
+    x.fillStyle='rgba(245,163,0,.2)';x.fill();x.lineWidth=3;x.strokeStyle='#f5a300';x.stroke();
+    q.forEach(a=>{x.beginPath();x.arc(a[0],a[1],12,0,7);x.fillStyle='#fff';x.fill();x.stroke()});
+  };
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{const m=pos(e);let d=1e9;q.forEach((a,i)=>{const z=Math.hypot(a[0]-m[0],a[1]-m[1]);if(z<d){d=z;sel=i}});cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(sel<0)return;const m=pos(e);q[sel]=[Math.max(0,Math.min(cv.width,m[0])),Math.max(0,Math.min(cv.height,m[1]))];paint()};
+  cv.onpointerup=()=>{sel=-1};
+  $('adjOk').onclick=()=>{p.q=q.map(a=>[a[0]/k,a[1]/k]);p.wp=warp(im,p.q);p.warped=p.wp;box.hidden=true;draw(p);render()};
+  $('adjNo').onclick=()=>{box.hidden=true};
+  box.hidden=false;paint();
+}
 function render(){
   const list=store[mode];
   $('pages').textContent='';
@@ -293,17 +325,22 @@ function render(){
     const swap=j=>{[list[i],list[j]]=[list[j],list[i]];render()};
     add('←','Move earlier',()=>swap(i-1),i===0);
     add('↻','Rotate',()=>{p.rot=(p.rot+90)%360;draw(p)},false);
+    if(mode==='scan')add('Crop','Adjust crop',()=>adjust(p),false);
     add('✕','Remove page',()=>{list.splice(i,1);render()},false);
     add('→','Move later',()=>swap(i+1),i===list.length-1);
     el.appendChild(row);
     if(mode==='scan'){
       const s=document.createElement('select');s.setAttribute('aria-label','Filter');s.style.width='100%';
-      [['magic','Magic colour (best)'],['bw','Black and white'],['gray','Grayscale'],['color','Original']].forEach(([v,t])=>s.add(new Option(t,v)));
+      [['bw','Black and white'],['magic','Magic colour'],['gray','Grayscale'],['color','Original']].forEach(([v,t])=>s.add(new Option(t,v)));
       s.value=p.filter;s.onchange=()=>{p.filter=s.value;draw(p)};
       const l=document.createElement('label');l.textContent=' Auto crop';
       const r=document.createElement('input');r.type='checkbox';r.checked=!!p.warped;r.disabled=!p.wp;
       r.onchange=()=>{p.warped=r.checked?p.wp:null;draw(p)};
-      l.prepend(r);el.append(s,l);
+      l.prepend(r);
+      const l2=document.createElement('label');l2.textContent=' Sharpen blurry text';
+      const r2=document.createElement('input');r2.type='checkbox';r2.checked=p.sharp!==false;
+      r2.onchange=()=>{p.sharp=r2.checked;draw(p)};
+      l2.prepend(r2);el.append(s,l,l2);
     }
     $('pages').appendChild(el);
   });
@@ -320,7 +357,7 @@ function addFiles(files){
     if(!ok)return fail();
     const url=URL.createObjectURL(f),img=new Image();
     img.onload=()=>{
-      const p={img,canvas:document.createElement('canvas'),rot:0,filter:target==='scan'?'magic':'color'};
+      const p={img,canvas:document.createElement('canvas'),rot:0,filter:target==='scan'?'bw':'color',skip:f.type==='image/png'||/screen/i.test(f.name)};
       store[target].push(p);URL.revokeObjectURL(url);
       if(target==='scan'){p.busy=true;render();setTimeout(()=>scanPage(p).then(done),30)}
       else{draw(p);render();done()}

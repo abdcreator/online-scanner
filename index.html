@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scan to PDF</title>
+<title>Scan to PDF – JPG to PDF Converter & Document Scanner</title>
+<meta name="description" content="Convert JPG and JPEG images to PDF, or scan a document with your camera, enhance it and save it as PDF or images. Works on your phone and computer.">
 <meta name="claude:search" content="A document scanner and JPG to PDF converter. Take a photo or pick images, clean up, crop and rotate pages, then save them as one PDF.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Sora:wght@700&display=swap">
 <style>
-:root{--bg:#f4f1ff;--card:#fff;--ink:#241447;--mute:#655a85;--line:#d6ccf2;--acc:#6532d9;--on:#fff}
+:root{--bg:#fff;--card:#fff;--ink:#2b1a14;--mute:#6f5a50;--line:#f0d9c8;--acc:#c1121f;--on:#fff;--bgimg:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161026;--card:#221a38;--ink:#f0ebff;--mute:#b0a5d0;--line:#42356a;--acc:#b49cff;--on:#1d0f45}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#161026;--card:#221a38;--ink:#f0ebff;--mute:#b0a5d0;--line:#42356a;--acc:#b49cff;--on:#1d0f45}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;text-align:center}
+body{margin:0;background:var(--bgimg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;text-align:center}
 main{max-width:760px;margin:auto;padding:24px 16px}
 h1{margin:0 0 4px;font:700 2.2rem/1.3 Sora,system-ui,sans-serif;color:var(--acc)}
 p{color:var(--mute);margin:0 0 16px}
@@ -32,15 +33,50 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .page button{padding:4px 10px}
 .page label{display:block;font-size:.85rem;color:var(--mute)}
 .page input[type=range]{width:100%}
+:root{--g:linear-gradient(135deg,#c1121f,#e4572e);--sh:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1410;--card:#2a211a;--ink:#fff4e0;--mute:#d2bfa5;--line:#5a4632;--acc:#ffb703;--on:#2a1200;--bgimg:linear-gradient(135deg,#1a1410,#2b1510 60%,#2a2008);--g:linear-gradient(135deg,#ffb703,#ff7a3d);--sh:none}}
+:root[data-theme="dark"]{--bg:#1a1410;--card:#2a211a;--ink:#fff4e0;--mute:#d2bfa5;--line:#5a4632;--acc:#ffb703;--on:#2a1200;--bgimg:linear-gradient(135deg,#1a1410,#2b1510 60%,#2a2008);--g:linear-gradient(135deg,#ffb703,#ff7a3d);--sh:none}
+h1,h2{font-family:Sora,system-ui,sans-serif}
+h1{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:2.6rem}
+.hero{max-width:760px;margin:auto;padding:48px 16px 8px}
+.badge{display:inline-block;padding:4px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font-size:.85rem;margin-bottom:12px}
+main{max-width:760px;margin:16px auto 40px;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--sh)}
+button,.btn{font-weight:700}
+.pri,.tab[aria-pressed="true"]{background:var(--g);border-color:transparent;color:var(--on)}
+button:hover:not(:disabled),.btn:hover{filter:brightness(1.07)}
+.page{box-shadow:var(--sh)}
+.sec{max-width:960px;margin:0 auto;padding:36px 16px}
+.sec h2{font-size:1.7rem;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px}
+.tile:nth-child(odd){border-top:5px solid #f4b400}
+.tile:nth-child(even){border-top:5px solid #d62828}
+.tile h3{margin:6px 0;font-weight:700}
+.tile p{margin:0;font-size:.95rem}
+.ico{width:54px;height:54px;border-radius:16px;background:var(--g);display:grid;place-items:center;font-size:1.5rem;font-weight:700;color:var(--on);margin:0 auto 10px}
+.faq{max-width:760px;margin:auto}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:14px 18px;box-shadow:var(--sh);text-align:left}
+.faq summary{cursor:pointer;font-weight:700}
+.faq details p{margin:8px 0 0}
+footer{padding:30px 16px 40px;color:var(--mute);font-size:.9rem}
+h1{font-weight:800}
+.sec h2,.badge,select,.page label{font-weight:700}
+#hint{font-weight:700;color:var(--ink);font-size:1.05rem}
+.hero p{font-size:1.1rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main>
+<header class="hero">
+<span class="badge">Private · Works in your browser</span>
 <h1>Scan to PDF</h1>
-<p>Your images are processed on your own device.</p>
+<p>Turn photos into clean PDFs and scan paper documents in seconds. Your images never leave your device.</p>
+</header>
+<main id="tool">
+<p><strong>Select one of these</strong></p>
 <div class="row">
-<button class="tab" id="tScan" aria-pressed="true">Scan document</button>
-<button class="tab" id="tJpg" aria-pressed="false">JPG / JPEG to PDF</button>
+<button class="tab" id="tJpg" aria-pressed="true">JPG / JPEG to PDF</button>
+<button class="tab" id="tScan" aria-pressed="false">Document Scanner</button>
 </div>
 <div id="drop">
 <p id="hint"></p>
@@ -54,9 +90,33 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <div class="row">
 <select id="size" aria-label="Page size"><option value="a4">A4 page</option><option value="letter">Letter page</option><option value="fit">Same size as image</option></select>
 <button class="pri" id="save" disabled>Save as PDF</button>
+<button class="pri" id="saveImg" disabled>Save as images (JPG)</button>
 <button id="clear">Clear all</button>
 </div>
 </main>
+<section class="sec"><h2>How to use</h2><div class="grid">
+<div class="tile"><div class="ico">1</div><h3>Pick a tool</h3><p>Choose JPG / JPEG to PDF, or Document Scanner for paper documents.</p></div>
+<div class="tile"><div class="ico">2</div><h3>Add images</h3><p>Take a photo with your camera or choose files from your device.</p></div>
+<div class="tile"><div class="ico">3</div><h3>Adjust pages</h3><p>Rotate, crop, reorder, pick a scan filter and remove pages you do not need.</p></div>
+<div class="tile"><div class="ico">4</div><h3>Download</h3><p>Save everything as one PDF, or as separate JPG images from the scanner.</p></div>
+</div></section>
+<section class="sec"><h2>Why people like it</h2><div class="grid">
+<div class="tile"><div class="ico">🔒</div><h3>Private</h3><p>Files are processed in your browser and are not uploaded to a server.</p></div>
+<div class="tile"><div class="ico">✨</div><h3>Clean scans</h3><p>Black and white, enhanced colour and grayscale filters make text easy to read.</p></div>
+<div class="tile"><div class="ico">📚</div><h3>Many pages</h3><p>Combine several images into one multi-page PDF in the order you choose.</p></div>
+<div class="tile"><div class="ico">📱</div><h3>Phone friendly</h3><p>Open the camera straight from the page on Android and iPhone.</p></div>
+<div class="tile"><div class="ico">📄</div><h3>Page sizes</h3><p>Fit images to A4, Letter, or keep the original image size.</p></div>
+<div class="tile"><div class="ico">🖼️</div><h3>PDF or images</h3><p>Download the scanner result as a PDF or as individual JPG files.</p></div>
+</div></section>
+<section class="sec faq"><h2>Frequently asked questions</h2>
+<details><summary>Are my files uploaded anywhere?</summary><p>No. Conversion happens inside your browser, so your photos and documents stay on your device.</p></details>
+<details><summary>Which image types work?</summary><p>JPG and JPEG in the converter. The scanner accepts common photo formats such as JPG and PNG.</p></details>
+<details><summary>How do I get a clear scan?</summary><p>Place the paper on a flat, plain surface in good light and hold the camera straight above it. Then use the Black and white scan filter and crop the edges.</p></details>
+<details><summary>Can I put several images in one PDF?</summary><p>Yes. Add all the images, arrange them with the arrow buttons and press Save as PDF.</p></details>
+<details><summary>Is there a limit on the number of images?</summary><p>There is no fixed limit, but very large batches can be slow on older phones because everything runs on your device. Split big jobs into smaller PDFs if needed.</p></details>
+<details><summary>The camera button does not open the camera. What now?</summary><p>Allow camera access when your browser asks, or take the photo with your phone camera app first and add it with Choose images.</p></details>
+</section>
+<footer><p>© Scan to PDF · Your files stay on your device.</p></footer>
 <script>
 const $=id=>document.getElementById(id);
 const store={scan:[],jpg:[]};
@@ -68,8 +128,11 @@ function setMode(m){
   $('tScan').setAttribute('aria-pressed',m==='scan');
   $('tJpg').setAttribute('aria-pressed',m==='jpg');
   $('camBtn').hidden=m!=='scan';
+  $('saveImg').hidden=m!=='scan';
+  $('tScan').onclick=()=>setMode('scan');
+  $('tJpg').onclick=()=>setMode('jpg');
   $('pick').accept=m==='jpg'?'.jpg,.jpeg,image/jpeg':'image/*';
-  $('hint').textContent=m==='scan'?'Take a photo of your document, or drop an image here.':'Drop JPG or JPEG files here.';
+  $('hint').textContent=m==='scan'?'Take a photo of a normal document or choose an image. It is turned into a clean, enhanced scan.':'Drop JPG or JPEG files here.';
   $('msg').textContent='';
   render();
 }
@@ -87,6 +150,10 @@ function draw(p){
   x.drawImage(img,img.width*m,img.height*m,sw,sh,-w/2,-h/2,w,h);
   if(p.filter==='color')return;
   const d=x.getImageData(0,0,c.width,c.height),a=d.data;
+  if(p.filter==='enhance'){
+    for(let i=0;i<a.length;i+=4){a[i]=(a[i]-35)*1.4;a[i+1]=(a[i+1]-35)*1.4;a[i+2]=(a[i+2]-35)*1.4}
+    x.putImageData(d,0,0);return;
+  }
   for(let i=0;i<a.length;i+=4){
     let g=.299*a[i]+.587*a[i+1]+.114*a[i+2];
     if(p.filter==='scan')g=(g-70)*1.8;
@@ -111,7 +178,7 @@ function render(){
     el.appendChild(row);
     if(mode==='scan'){
       const s=document.createElement('select');s.setAttribute('aria-label','Filter');s.style.width='100%';
-      [['scan','Black and white scan'],['gray','Grayscale'],['color','Original colour']].forEach(([v,t])=>s.add(new Option(t,v)));
+      [['scan','Black and white scan'],['enhance','Enhanced colour'],['gray','Grayscale'],['color','Original colour']].forEach(([v,t])=>s.add(new Option(t,v)));
       s.value=p.filter;s.onchange=()=>{p.filter=s.value;draw(p)};
       const l=document.createElement('label');l.textContent='Crop edges';
       const r=document.createElement('input');r.type='range';r.min=0;r.max=25;r.value=p.crop;
@@ -121,6 +188,7 @@ function render(){
     $('pages').appendChild(el);
   });
   $('save').disabled=!list.length;
+  $('saveImg').disabled=!list.length;
 }
 
 function addFiles(files){
@@ -157,16 +225,32 @@ $('save').onclick=async()=>{
       pdf.addImage(p.canvas.toDataURL('image/jpeg',.88),'JPEG',(W-w*k)/2,(H-h*k)/2,w*k,h*k);
     });
     const name=mode==='scan'?'scanned-document.pdf':'images.pdf';
-    if(dl){
-      const d=await dl;
-      if(!d){$('msg').textContent='Saving is not available in this view.';return}
-      await d.save({filename:name,data:pdf.output('blob')});
-    }else pdf.save(name);
+    await saveBlob(pdf.output('blob'),name);
     $('msg').textContent='PDF saved.';
   }catch(e){$('msg').textContent='The PDF was not saved. Try again, or use fewer images.'}
 };
+async function saveBlob(blob,name){
+  if(dl){
+    const d=await dl;
+    if(!d)throw new Error('no downloads');
+    await d.save({filename:name,data:blob});
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+  }
+}
+$('saveImg').onclick=async()=>{
+  try{
+    const list=store.scan;
+    for(let i=0;i<list.length;i++){
+      const blob=await new Promise(r=>list[i].canvas.toBlob(r,'image/jpeg',.92));
+      await saveBlob(blob,'scan-page-'+(i+1)+'.jpg');
+    }
+    $('msg').textContent=list.length+' image(s) saved.';
+  }catch(e){$('msg').textContent='The images were not saved. Try again.'}
+};
 $('clear').onclick=()=>{store[mode]=[];$('msg').textContent='';render()};
-setMode('scan');
+setMode('jpg');
 </script>
 </body>
 </html>

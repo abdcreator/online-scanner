@@ -124,6 +124,7 @@ h1{font-weight:800;background:none;color:var(--ink)}
 <footer><p>© Scan to PDF · Your files stay on your device.</p></footer>
 <div id="adj" hidden><p style="color:#fff;font-weight:700;margin:0">Drag the corners to fit your document</p><canvas id="adjc"></canvas><div class="row"><button class="pri" id="adjOk">Apply</button><button id="adjNo">Cancel</button></div></div>
 <script>
+const $=id=>document.getElementById(id);
 const store={scan:[],jpg:[]};
 let mode='scan';
 const dl=window.claude&&window.claude.use?window.claude.use('downloads'):null;

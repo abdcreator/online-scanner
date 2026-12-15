@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scan to PDF – JPG to PDF Converter & Document Scanner</title>
-<meta name="description" content="Convert JPG and JPEG images to PDF, or scan a document with your camera, enhance it and save it as PDF or images. Works on your phone and computer.">
-<meta name="claude:search" content="A document scanner and JPG to PDF converter. Take a photo or pick images, clean up, crop and rotate pages, then save them as one PDF.">
+<meta name="color-scheme" content="light">
+<title>Free Online Documents Converter – Image to PDF & Document Scanner</title>
+<meta name="description" content="Free online documents converter: turn images into PDF, or scan a document with your camera, enhance it and save it as PDF or images. Works on your phone and computer.">
+<meta name="claude:search" content="A free online documents converter: image to PDF and document scanner. Take a photo or pick images, clean up, crop and rotate pages, then save them as one PDF.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Sora:wght@700&display=swap">
 <style>
-:root{--bg:#fff;--card:#fff;--ink:#2b1a14;--mute:#6f5a50;--line:#f1dd8f;--acc:#e09a00;--on:#2b1a14;--bgimg:linear-gradient(160deg,#ffffff,#fff7cf 55%,#ffe27a)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161026;--card:#221a38;--ink:#f0ebff;--mute:#b0a5d0;--line:#42356a;--acc:#b49cff;--on:#1d0f45}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#161026;--card:#221a38;--ink:#f0ebff;--mute:#b0a5d0;--line:#42356a;--acc:#b49cff;--on:#1d0f45}
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#2b1a14;--mute:#6f5a50;--line:#f1dd8f;--acc:#e09a00;--on:#2b1a14;--bgimg:linear-gradient(160deg,#ffffff,#fff7cf 55%,#ffe27a)}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}
 body{margin:0;background:var(--bgimg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;text-align:center}
@@ -34,8 +33,6 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .page label{display:block;font-size:.85rem;color:var(--mute)}
 .page input[type=range]{width:100%}
 :root{--g:linear-gradient(135deg,#ffd84a,#f5a300);--sh:none}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1410;--card:#2a211a;--ink:#fff4e0;--mute:#d2bfa5;--line:#5a4632;--acc:#ffb703;--on:#2a1200;--bgimg:linear-gradient(135deg,#1a1410,#2b1510 60%,#2a2008);--g:linear-gradient(135deg,#ffb703,#ff7a3d);--sh:none}}
-:root[data-theme="dark"]{--bg:#1a1410;--card:#2a211a;--ink:#fff4e0;--mute:#d2bfa5;--line:#5a4632;--acc:#ffb703;--on:#2a1200;--bgimg:linear-gradient(135deg,#1a1410,#2b1510 60%,#2a2008);--g:linear-gradient(135deg,#ffb703,#ff7a3d);--sh:none}
 h1,h2{font-family:Sora,system-ui,sans-serif}
 h1{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:2.6rem}
 .hero{max-width:760px;margin:auto;padding:48px 16px 8px}
@@ -64,21 +61,21 @@ h1{font-weight:800;background:none;color:var(--ink)}
 #hint{font-weight:700;color:var(--ink);font-size:1.05rem}
 .hero p{font-size:1.1rem}
 #adj{position:fixed;inset:0;z-index:50;background:rgba(43,26,20,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
-#adj[hidden]{display:none}
+#adj[hidden],#actions[hidden],#plusRow[hidden],#drop[hidden]{display:none}
+.plus{width:56px;height:56px;border-radius:50%;display:inline-grid;place-items:center;font-size:2rem;line-height:1;padding:0;background:var(--g);border-color:transparent;color:var(--on)}
 #adjc{touch-action:none;max-width:100%;border-radius:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="hero">
-<span class="badge">Private · Works in your browser</span>
-<h1>Scan to PDF</h1>
+<h1>Free Online Documents Converter</h1>
 <p>Turn photos into clean PDFs and scan paper documents in seconds. Your images never leave your device.</p>
 </header>
 <main id="tool">
 <p><strong>Select one of these</strong></p>
 <div class="row">
-<button class="tab" id="tJpg" aria-pressed="true">JPG / JPEG to PDF</button>
+<button class="tab" id="tJpg" aria-pressed="true">Image to PDF</button>
 <button class="tab" id="tScan" aria-pressed="false">Document Scanner</button>
 </div>
 <div id="drop">
@@ -90,15 +87,15 @@ h1{font-weight:800;background:none;color:var(--ink)}
 </div>
 <p id="msg" role="status"></p>
 <div id="pages"></div>
-<div class="row">
-<select id="size" aria-label="Page size"><option value="a4">A4 page</option><option value="letter">Letter page</option><option value="fit">Same size as image</option></select>
+<div class="row" id="plusRow" hidden><label class="btn plus" aria-label="Add more images" title="Add more images">+<input type="file" id="pick2" accept="image/*" multiple></label></div>
+<div class="row" id="actions" hidden>
 <button class="pri" id="save" disabled>Save as PDF</button>
 <button class="pri" id="saveImg" disabled>Save as images (JPG)</button>
 <button id="clear">Clear all</button>
 </div>
 </main>
 <section class="sec"><h2>How to use</h2><div class="grid">
-<div class="tile"><div class="ico">1</div><h3>Pick a tool</h3><p>Choose JPG / JPEG to PDF, or Document Scanner for paper documents.</p></div>
+<div class="tile"><div class="ico">1</div><h3>Pick a tool</h3><p>Choose Image to PDF, or Document Scanner for paper documents.</p></div>
 <div class="tile"><div class="ico">2</div><h3>Add images</h3><p>Take a photo with your camera or choose files from your device.</p></div>
 <div class="tile"><div class="ico">3</div><h3>Adjust pages</h3><p>Rotate, crop, reorder, pick a scan filter and remove pages you do not need.</p></div>
 <div class="tile"><div class="ico">4</div><h3>Download</h3><p>Save everything as one PDF, or as separate JPG images from the scanner.</p></div>
@@ -113,7 +110,7 @@ h1{font-weight:800;background:none;color:var(--ink)}
 </div></section>
 <section class="sec faq"><h2>Frequently asked questions</h2>
 <details><summary>Are my files uploaded anywhere?</summary><p>No. Conversion happens inside your browser, so your photos and documents stay on your device.</p></details>
-<details><summary>Which image types work?</summary><p>JPG and JPEG in the converter. The scanner accepts common photo formats such as JPG and PNG.</p></details>
+<details><summary>Which image types work?</summary><p>Common image formats such as JPG, JPEG and PNG work in both tools.</p></details>
 <details><summary>How do I get a clear scan?</summary><p>Place the paper on a flat, plain surface in good light and hold the camera straight above it. The page is cropped automatically; then pick Magic colour or Black and white.</p></details>
 <details><summary>Can I put several images in one PDF?</summary><p>Yes. Add all the images, arrange them with the arrow buttons and press Save as PDF.</p></details>
 <details><summary>Is there a limit on the number of images?</summary><p>There is no fixed limit, but very large batches can be slow on older phones because everything runs on your device. Split big jobs into smaller PDFs if needed.</p></details>
@@ -121,7 +118,7 @@ h1{font-weight:800;background:none;color:var(--ink)}
 <details><summary>The crop is wrong. How do I fix it?</summary><p>Press Crop under the page and drag the four corners onto the document corners, then press Apply. Screenshots and PNG files are not auto-cropped.</p></details>
 <details><summary>Can it fix blurry or shaky photos?</summary><p>It sharpens text automatically, which helps with mild blur and small hand shake. Heavy blur cannot be recovered, so retake the photo while holding the phone steady.</p></details>
 </section>
-<footer><p>© Scan to PDF · Your files stay on your device.</p></footer>
+<footer><p>© Free Online Documents Converter · Your files stay on your device.</p></footer>
 <div id="adj" hidden><p style="color:#fff;font-weight:700;margin:0">Drag the corners to fit your document</p><canvas id="adjc"></canvas><div class="row"><button class="pri" id="adjOk">Apply</button><button id="adjNo">Cancel</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -137,8 +134,8 @@ function setMode(m){
   $('saveImg').hidden=m!=='scan';
   $('tScan').onclick=()=>setMode('scan');
   $('tJpg').onclick=()=>setMode('jpg');
-  $('pick').accept=m==='jpg'?'.jpg,.jpeg,image/jpeg':'image/*';
-  $('hint').textContent=m==='scan'?'Take a photo of a normal document or choose an image. The page is found, cropped and enhanced automatically.':'Drop JPG or JPEG files here.';
+  $('pick').accept='image/*';
+  $('hint').textContent=m==='scan'?'Take a photo of a normal document or choose an image. The page is found, cropped and enhanced automatically.':'Drop images here or choose them from your device.';
   $('msg').textContent='';
   render();
 }
@@ -347,14 +344,15 @@ function render(){
   });
   $('save').disabled=!list.length;
   $('saveImg').disabled=!list.length;
+  $('actions').hidden=!list.length;$('plusRow').hidden=!list.length;$('drop').hidden=!!list.length;
 }
 
 function addFiles(files){
   const target=mode;
   $('msg').textContent='';
   [...files].reduce((chain,f)=>chain.then(()=>new Promise(done=>{
-    const ok=target==='jpg'?(f.type==='image/jpeg'||/\.jpe?g$/i.test(f.name)):f.type.startsWith('image/');
-    const fail=()=>{$('msg').textContent=target==='jpg'?'Only JPG and JPEG files work here.':'That file is not a readable image. Choose a photo (JPG or PNG).';done()};
+    const ok=f.type.startsWith('image/');
+    const fail=()=>{$('msg').textContent='That file is not a readable image. Choose a JPG or PNG photo.';done()};
     if(!ok)return fail();
     const url=URL.createObjectURL(f),img=new Image();
     img.onload=()=>{
@@ -367,14 +365,14 @@ function addFiles(files){
   })),Promise.resolve());
 }
 
-['cam','pick'].forEach(id=>$(id).onchange=e=>{addFiles(e.target.files);e.target.value=''});
+['cam','pick','pick2'].forEach(id=>$(id).onchange=e=>{addFiles(e.target.files);e.target.value=''});
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
 
 $('save').onclick=async()=>{
   try{
     let pdf;
-    const size=$('size').value;
+    const size='a4';
     store[mode].forEach(p=>{
       const w=p.canvas.width,h=p.canvas.height,o=w>h?'l':'p';
       const format=size==='fit'?[w,h]:size;
